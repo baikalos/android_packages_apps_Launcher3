@@ -151,6 +151,7 @@ public class PinnedAppsAdapter extends BaseAdapter implements OnSharedPreference
         mItems.clear();
         mPinnedApps.stream().map(mAllAppsList::getApp)
                 .filter(Objects::nonNull).forEach(mItems::add);
+        mAppNameComparator.prepareForSort();
         mItems.sort(mAppNameComparator);
         notifyDataSetChanged();
     }

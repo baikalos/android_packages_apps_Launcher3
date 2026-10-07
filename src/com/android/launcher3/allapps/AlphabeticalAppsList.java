@@ -272,6 +272,7 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                         info -> !folderMembers.contains(info.getComponentKey()));
             }
         }
+        mAppNameComparator.prepareForSort();
         appSteam = appSteam.sorted(mAppNameComparator);
         privateAppStream = privateAppStream.sorted(mAppNameComparator);
 
@@ -284,7 +285,7 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                 .build();
 
         boolean localeRequiresSectionSorting = normalizedLocale.equals(Locale.SIMPLIFIED_CHINESE);
-        if (localeRequiresSectionSorting) {
+        if (localeRequiresSectionSorting && mAppNameComparator.isAlphabetical()) {
             // Compute the section headers. We use a TreeMap with the section name comparator to
             // ensure that the sections are ordered when we iterate over it later
             appSteam = appSteam.collect(Collectors.groupingBy(
