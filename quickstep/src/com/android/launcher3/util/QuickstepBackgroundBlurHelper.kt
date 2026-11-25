@@ -122,7 +122,10 @@ constructor(
         if (width <= 0 || height <= 0) {
             return
         }
-        blurOwnerFolder = folder
+        if (blurOwnerFolder !== folder) {
+            blurOwnerFolder?.invalidate()
+            blurOwnerFolder = folder
+        }
 
         val folderIcon = folder.folderIcon
         val folderNameVisibility: Int = folderIcon.folderName.visibility
@@ -131,35 +134,28 @@ constructor(
         folderIcon.setTextVisible(false)
         folderIcon.setIconVisible(false)
 
-        // Exclude other folders attached to the drag layer to protect against
-        // a possible RenderThread crash
-        val openFolders =
-            (0 until dragLayer.childCount)
-                .mapNotNull { dragLayer.getChildAt(it) as? Folder }
-                .filter { it.visibility == View.VISIBLE }
-        openFolders.forEach { it.visibility = View.INVISIBLE }
-
         try {
             val scaledWidth = ceil(width / workspaceBlurScale).toInt()
             val scaledHeight = ceil(height / workspaceBlurScale).toInt()
             val canvas = workspaceBlurRenderNode.beginRecording(scaledWidth, scaledHeight)
             try {
                 canvas.scale(1f / workspaceBlurScale, 1f / workspaceBlurScale)
-                dragLayer.draw(canvas)
+                // Floating views draw this blur themselves; recording them would nest the node.
+                dragLayer.drawForBlur(canvas)
             } finally {
                 workspaceBlurRenderNode.endRecording()
             }
             workspaceBlurRenderNode.setPosition(0, 0, scaledWidth, scaledHeight)
             lastOutlineRect.setEmpty()
         } finally {
-            openFolders.forEach { it.visibility = View.VISIBLE }
             folderIcon.folderName.visibility = folderNameVisibility
             folderIcon.setIconVisible(isIconVisible)
         }
     }
 
     override fun drawFolderBlur(canvas: Canvas, pathWrapper: PathWrapper?, view: View) {
-        if (!isBlurEnabled()) {
+        // The blur node and drawable are shared, so only the folder that captured them draws.
+        if (!isBlurEnabled() || view !== blurOwnerFolder) {
             return
         }
 
