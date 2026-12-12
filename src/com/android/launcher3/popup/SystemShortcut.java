@@ -578,10 +578,9 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
-    public static final Factory<ActivityContext> KILL_APP = (activity, itemInfo, originalView) -> {
-        String packageName = itemInfo.getTargetComponent().getPackageName();
-        return packageName == null ? null : new KillApp(activity, itemInfo, originalView);
-    };
+    public static final Factory<ActivityContext> KILL_APP = (activity, itemInfo, originalView) ->
+            itemInfo.getTargetComponent() == null
+                    ? null : new KillApp(activity, itemInfo, originalView);
 
     public static class KillApp extends SystemShortcut<ActivityContext> {
         private final String mPackageName;
@@ -597,7 +596,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             if (mPackageName != null) {
                 IActivityManager iam = ActivityManagerNative.getDefault();
                 try {
-                    iam.forceStopPackage(mPackageName, UserHandle.USER_CURRENT);
+                    iam.forceStopPackage(mPackageName, mItemInfo.user.getIdentifier());
                     Toast appKilled = Toast.makeText(view.getContext(), R.string.recents_app_killed, Toast.LENGTH_SHORT);
                     appKilled.show();
                     AbstractFloatingView.closeAllOpenViews(mTarget);
@@ -608,7 +607,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
     public static final Factory<ActivityContext> FLOATING = (activity, itemInfo, originalView) -> {
         if (!Utilities.isResizeableActivity(originalView.getContext(),
-                itemInfo.getTargetComponent())) {
+                itemInfo.getTargetComponent(), itemInfo.user)) {
             return null;
         }
         return new FloatingSystemShortcut(activity, itemInfo, originalView);

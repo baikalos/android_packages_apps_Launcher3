@@ -1003,11 +1003,13 @@ public final class Utilities {
         return isGSAEnabled(context) && LauncherPrefs.DOCK_MUSIC_SEARCH.get(context);
     }
 
-    public static boolean isResizeableActivity(Context context, ComponentName activity) {
+    public static boolean isResizeableActivity(Context context, ComponentName activity,
+            UserHandle user) {
         if (activity == null) return false;
         final ActivityInfo info;
         try {
-            info = context.getPackageManager().getActivityInfo(activity, /* flags */ 0);
+            info = context.createContextAsUser(user, 0).getPackageManager()
+                    .getActivityInfo(activity, /* flags */ 0);
         } catch (Exception e) {
             Log.e(TAG, "failed to check isResizeableActivity:", e);
             return false;

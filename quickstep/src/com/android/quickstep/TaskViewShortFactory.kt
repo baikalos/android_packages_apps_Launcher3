@@ -19,7 +19,6 @@ package com.android.quickstep
 import android.app.ActivityManagerNative
 import android.app.IActivityManager
 import android.os.RemoteException
-import android.os.UserHandle
 import android.view.View
 import android.widget.Toast
 import com.android.launcher3.R
@@ -62,13 +61,21 @@ interface TaskViewShortFactory {
         ) {
         override fun onClick(view: View) {
             val recentsView = taskView.recentsView ?: return
+            // Every app in a split pair or desk is removed, so stop each one for its own user.
+            val apps =
+                taskView.taskContainers
+                    .mapNotNull { container ->
+                        val info = container.itemInfo
+                        val pkg = info.targetComponent?.packageName
+                        if (pkg.isNullOrEmpty()) null else pkg to info.user.identifier
+                    }
+                    .distinct()
             dismissTaskMenuView()
             recentsView.dismissTaskView(taskView, /* removeTask= */ true)
-            val pkg = taskView.itemInfo.targetComponent?.packageName
-            if (!pkg.isNullOrEmpty()) {
+            if (apps.isNotEmpty()) {
                 try {
                     val iam: IActivityManager = ActivityManagerNative.getDefault()
-                    iam.forceStopPackage(pkg, UserHandle.USER_CURRENT)
+                    apps.forEach { (pkg, userId) -> iam.forceStopPackage(pkg, userId) }
 
                     Toast.makeText(
                         mTarget.asContext(),
